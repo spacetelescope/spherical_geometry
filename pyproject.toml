@@ -6,7 +6,7 @@ readme = "README.rst"
 authors = [{ name = "STScI" }]
 license = "BSD-3-Clause"
 license-files = ["licenses/*"]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 classifiers = [
   "Intended Audience :: Science/Research",
   "Operating System :: OS Independent",
@@ -55,14 +55,17 @@ documentation = "http://spherical-geometry.readthedocs.io/"
 requires = [
   "setuptools>=61.2",
   "setuptools_scm[toml]>=3.6",
-  "numpy>=2.0.1"
+  "numpy>=2.5"
 ]
 build-backend = "setuptools.build_meta"
 
 [tool.cibuildwheel]
+# because Stable ABI3 and Stable ABI3t were released staggered,
+# we need to build for three versions of Python here;
 build = [
-  "cp311-*",  # build for CPython 3.11 Stable API
-  "cp3*t-*",  # build for free-threaded Python
+    "cp312-*", # ABI3, covers Pythons 3.12, 3.13, and 3.14
+    "cp314t-*", # specific to 3.14t
+    "cp315t-*", # ABI3t, covers Pythons 3.15, 3.15t, and all future Python versions
 ]
 test-command = "python -c \"import spherical_geometry\""
 

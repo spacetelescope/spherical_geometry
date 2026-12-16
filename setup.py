@@ -15,8 +15,11 @@ from setuptools.command.build_ext import build_ext
 WINDOWS = sys.platform.startswith('win')
 MACOS = sys.platform == 'darwin'
 USE_SYSTEM_QD = bool(os.environ.get('USE_SYSTEM_QD'))
-FREE_THREADED_PYTHON = bool(sysconfig.get_config_var('Py_GIL_DISABLED'))
 
+BEFORE_PYTHON_315 = sys.version_info < (3, 15, 0, "final", 0)
+WITH_LIMITED_API = sys.version_info >= (3, 12, 0, "final", 0) and not (
+    BEFORE_PYTHON_315 and bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
+)
 
 # ---------------------------------------------------------------------------
 # Compiler and linker flags
@@ -118,10 +121,17 @@ else:
 
 SETUPTOOLS_OPTIONS = {}
 
-if not FREE_THREADED_PYTHON:
-    ext_info['py_limited_api'] = True
-    ext_info['define_macros'].append(('Py_LIMITED_API', '0x030B0000'))  # 3.11
-    SETUPTOOLS_OPTIONS['bdist_wheel'] = {'py_limited_api': 'cp311'}
+if WITH_LIMITED_API:
+    ext_info["py_limited_api"] = True
+    ext_info["define_macros"].append(
+        (
+            "Py_LIMITED_API",
+            0x030C0000  # PY_VERSION_HEX for 3.12
+            if BEFORE_PYTHON_315
+            else 0x030F0000,  # PY_VERSION_HEX for 3.15
+        )
+    )
+    SETUPTOOLS_OPTIONS["bdist_wheel"] = {"py_limited_api": "cp312" if BEFORE_PYTHON_315 else "cp315"}
 
 
 class BuildExtWithClib(build_ext):
