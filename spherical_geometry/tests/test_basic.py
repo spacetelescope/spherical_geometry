@@ -684,6 +684,34 @@ def test_convex_hull(repeat_pts):
         assert b == r, "Polygon boundary has correct points"
 
 
+@pytest.mark.parametrize('lat', [80.0, -80.0])
+def test_convex_hull_around_pole(lat):
+    # gh-211: points on a circle around a pole
+    points = [vector.lonlat_to_vector(lon, lat) for lon in range(360)]
+    poly = polygon.SphericalPolygon.convex_hull(points)
+
+    pole = (0.0, 0.0, np.sign(lat))
+    assert poly.contains_point(pole)
+    assert len(list(poly.points)[0]) == 361
+    cap_area = 2.0 * np.pi * (1.0 - np.sin(np.deg2rad(abs(lat))))
+    assert_almost_equal(poly.area(), cap_area, decimal=2)
+
+
+def test_convex_hull_containing_pole_with_inside_points():
+    lon = (0, 90, 180, 270, 45, 135, 225, 315)
+    lat = (70, 70, 70, 70, 85, 85, 85, 85)
+    points = [vector.lonlat_to_vector(l, b) for l, b in zip(lon, lat)]
+    poly = polygon.SphericalPolygon.convex_hull(points)
+
+    assert poly.contains_point((0.0, 0.0, 1.0))
+    boundary = list(poly.points)[0][:-1]
+    boundary_lon, boundary_lat = vector.vector_to_lonlat(
+        boundary[:, 0], boundary[:, 1], boundary[:, 2]
+    )
+    assert sorted(np.round(boundary_lon) % 360) == [0, 90, 180, 270]
+    assert_almost_equal(boundary_lat, 70.0)
+
+
 def test_math_util_angle_domain():
     assert not np.isfinite(
         great_circle_arc.angle([[0, 0, 0]], [[0, 0, 0]], [[0, 0, 0]])[0]

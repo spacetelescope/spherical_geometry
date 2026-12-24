@@ -611,16 +611,37 @@ class SingleSphericalPolygon:
         """
         points = np.asarray(points)
 
-        # Find an extremal point, it must be on boundary
+        # The hull is only defined for points in one hemisphere, so
+        # the normalized mean of the points lies inside it.
 
-        j = np.argmin(np.arctan2(points[:,1], points[:,0]))
+        center = np.sum(points, axis=0)
+        norm = np.linalg.norm(center)
+        if norm < 2 ** -32:
+            center = None
+        else:
+            center = center / norm
+
+        # Find an extremal point, it must be on boundary. The point
+        # farthest from the center is a vertex of the hull.
+
+        if center is None:
+            j = np.argmin(np.arctan2(points[:,1], points[:,0]))
+        else:
+            j = np.argmin(np.dot(points, center))
         extreme = points[j,:]
         points = np.vstack((points[0:j,:], points[j+1:,:]))
 
-        # Sort points around extreme point by angle from true north
+        # Sort points around extreme point by angle from the direction
+        # of the center. All the other points are within 180 degrees
+        # of that direction, so the angles are put in (-pi, pi] to keep
+        # them in order when the hull contains a pole (gh-211).
 
-        north = [0., 0., 1.]
-        ang = great_circle_arc.angle(north, extreme, points)
+        if center is None:
+            north = [0., 0., 1.]
+            ang = great_circle_arc.angle(north, extreme, points)
+        else:
+            ang = great_circle_arc.angle(center, extreme, points)
+            ang = np.where(ang > np.pi, ang - 2.0 * np.pi, ang)
         pt = [points[i,:] for i in range(points.shape[0])]
 
         duo = list(zip(pt, ang))
